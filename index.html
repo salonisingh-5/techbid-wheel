@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TechBid Surprise Wheel</title>
+<style>
+:root{
+  --bg:#F8FAFC; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --line:#E2E8F0;
+  --acc:#4F46E5; --acc-ink:#FFFFFF; --soft:#EEF2FF; --amb:#F59E0B; --amb-soft:#FEF3C7; --warn:#B45309;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1220; --card:#131C2E; --ink:#F1F5F9; --muted:#94A3B8; --line:#26334A;
+    --acc:#818CF8; --acc-ink:#0B1220; --soft:#1B2547; --amb:#FBBF24; --amb-soft:#3A2E0B; --warn:#FBBF24;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1220; --card:#131C2E; --ink:#F1F5F9; --muted:#94A3B8; --line:#26334A;
+  --acc:#818CF8; --acc-ink:#0B1220; --soft:#1B2547; --amb:#FBBF24; --amb-soft:#3A2E0B; --warn:#FBBF24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{background:var(--acc);color:var(--acc-ink);font-weight:800;border-radius:10px;padding:6px 12px;font-size:20px}
+.tag{color:var(--amb);font-weight:700;font-size:14px}
+h1{font-size:25px;margin:12px 0 4px}
+p.lead{color:var(--muted);margin:0 0 14px;font-size:14.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label.t{display:block;font-weight:700;font-size:12.5px;letter-spacing:.4px;color:var(--acc);margin-bottom:8px;text-transform:uppercase}
+select{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+select:focus{outline:2px solid var(--acc);outline-offset:1px}
+select:disabled,.chk input:disabled + span{opacity:.6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{position:relative}
+.chk input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chk span{display:block;padding:10px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13.5px;font-weight:600;text-align:center}
+.chk input:checked + span{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+.chk input:focus-visible + span{outline:2px solid var(--acc);outline-offset:1px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+.hint.warn{color:var(--warn);font-weight:700}
+.stage{position:relative;width:100%;max-width:380px;margin:6px auto 12px;aspect-ratio:1/1}
+canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink);z-index:2}
+#spin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;border:4px solid var(--card);background:var(--ink);color:var(--bg);font-weight:900;font-size:17px;letter-spacing:.5px;cursor:pointer;z-index:3}
+#spin:disabled{opacity:.45;cursor:not-allowed}
+.result{display:none;text-align:center;border:2px solid var(--amb);background:var(--amb-soft)}
+.result.show{display:block}
+.small{font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
+.rteam{font-size:16px;font-weight:700;margin:2px 0 6px}
+.rtech{font-size:32px;font-weight:900;margin:2px 0 8px;word-break:break-word}
+.stamp{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:12.5px}
+.foot{font-size:12.5px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="logo">TechBid</span><span class="tag">Bid Smart. Build Better.</span></div>
+  <h1>Surprise technology wheel</h1>
+  <p class="lead">Pick your team, tick the technologies you bought, then spin. Each team can spin only once. You’ll get one technology you don’t already own.</p>
+
+  <div class="card">
+    <label class="t" for="team">1. Your team</label>
+    <select id="team"><option value="">Select your team number</option></select>
+  </div>
+
+  <div class="card">
+    <label class="t">2. Technologies you bought</label>
+    <div class="grid" id="techs"></div>
+    <div class="hint" id="hint">Tick every technology you won in the auction (at most 3).</div>
+  </div>
+
+  <div class="stage">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="760" height="760" aria-label="Technology wheel"></canvas>
+    <button id="spin" disabled>SPIN</button>
+  </div>
+
+  <div class="card result" id="result" aria-live="polite">
+    <div class="small">Your surprise technology</div>
+    <div class="rteam" id="rTeam"></div>
+    <div class="rtech" id="rTech"></div>
+    <div class="stamp" id="rTime"></div>
+    <div style="margin-top:10px;font-size:14px">Add it to your site as one small feature. A mocked version is fine.</div>
+    <a id="submitBtn" href="#" target="_blank" rel="noopener" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-weight:800;text-decoration:none">Submit your result</a>
+    <div class="foot">One spin per team. Show this screen to an organiser.</div>
+  </div>
+</div>
+
+<script>
+const NUM_TEAMS = 12; // change if you have fewer or more teams
+const SECRET = 'techbid-2026';
+const FORM_URL = ''; // paste your Google Form link here to show a "Submit your result" button
+const TECHS = ['AI','Cloud','Data Analytics','GPS / Mapping','IoT','Cybersecurity','Computer Vision','Blockchain','Robotics / Automation'];
+const SHORT = ['AI','Cloud','Data','GPS','IoT','Cyber','Vision','Blockchain','Robotics'];
+const COLORS = ['#4F46E5','#F59E0B','#0D9488','#E11D48','#7C3AED','#16A34A','#0284C7','#EA580C','#DB2777'];
+const DARKTEXT = {1:true};
+
+const teamEl = document.getElementById('team');
+const techsEl = document.getElementById('techs');
+const spinEl = document.getElementById('spin');
+const hintEl = document.getElementById('hint');
+const resultEl = document.getElementById('result');
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+
+for (let i = 1; i <= NUM_TEAMS; i++){
+  const o = document.createElement('option'); o.value = String(i); o.textContent = 'Team ' + i; teamEl.appendChild(o);
+}
+TECHS.forEach((t, i) => {
+  const lab = document.createElement('label'); lab.className = 'chk';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = t;
+  const sp = document.createElement('span'); sp.textContent = t;
+  lab.appendChild(cb); lab.appendChild(sp); techsEl.appendChild(lab);
+  cb.addEventListener('change', update);
+});
+teamEl.addEventListener('change', update);
+
+let rotation = 0, spinning = false, locked = false;
+const A = (2 * Math.PI) / TECHS.length;
+
+function drawWheel(){
+  const s = canvas.width, c = s / 2, r = c - 6;
+  ctx.clearRect(0, 0, s, s);
+  ctx.save(); ctx.translate(c, c); ctx.rotate(rotation);
+  for (let i = 0; i < TECHS.length; i++){
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * A, (i + 1) * A); ctx.closePath();
+    ctx.fillStyle = COLORS[i]; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+    ctx.save(); ctx.rotate((i + 0.5) * A); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = DARKTEXT[i] ? '#0F172A' : '#FFFFFF'; ctx.font = '700 34px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    ctx.fillText(SHORT[i], r - 26, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+drawWheel();
+
+function owned(){ return Array.from(techsEl.querySelectorAll('input:checked')).map(i => i.value); }
+
+function update(){
+  if (locked) return;
+  const n = owned().length;
+  const ok = teamEl.value !== '' && n >= 1 && n <= 3 && !spinning;
+  spinEl.disabled = !ok;
+  hintEl.className = 'hint';
+  if (n > 3){ hintEl.textContent = 'You can own at most 3 technologies. Check your ticks.'; hintEl.classList.add('warn'); }
+  else if (n === 0){ hintEl.textContent = 'Tick every technology you won in the auction (at most 3).'; }
+  else { hintEl.textContent = n + ' selected.'; }
+}
+
+function hash(str){
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+// Each team has a fixed personal order of technologies; the draw is the first one it does not own.
+function pick(team, mine){
+  const order = TECHS.slice().sort((a, b) => hash(SECRET + '|' + team + '|' + a) - hash(SECRET + '|' + team + '|' + b));
+  const found = order.find(t => mine.indexOf(t) === -1);
+  return found || null;
+}
+
+function save(d){ try { localStorage.setItem('techbid_wheel', JSON.stringify(d)); } catch(e){} }
+function load(){ try { return JSON.parse(localStorage.getItem('techbid_wheel') || 'null'); } catch(e){ return null; } }
+
+function lockUI(d){
+  locked = true;
+  teamEl.value = d.team; teamEl.disabled = true;
+  techsEl.querySelectorAll('input').forEach(i => { i.checked = d.mine.indexOf(i.value) !== -1; i.disabled = true; });
+  spinEl.disabled = true; spinEl.textContent = 'DONE';
+  hintEl.textContent = 'This team has already spun.';
+  document.getElementById('rTeam').textContent = 'Team ' + d.team;
+  document.getElementById('rTech').textContent = d.final;
+  document.getElementById('rTime').textContent = 'Spun at ' + d.time;
+  if (FORM_URL.indexOf('https://') === 0){ const b = document.getElementById('submitBtn'); b.href = FORM_URL; b.style.display = 'block'; }
+  resultEl.classList.add('show');
+}
+
+function targetRotation(idx){
+  const base = -Math.PI / 2 - (idx + 0.5) * A;
+  const tau = 2 * Math.PI;
+  const delta = (((base - rotation) % tau) + tau) % tau;
+  return rotation + delta + 6 * tau;
+}
+
+spinEl.addEventListener('click', () => {
+  if (spinning || locked) return;
+  const team = teamEl.value, mine = owned();
+  const final = pick(team, mine);
+  if (!final) return;
+  spinning = true; spinEl.disabled = true; teamEl.disabled = true;
+  techsEl.querySelectorAll('input').forEach(i => i.disabled = true);
+  const from = rotation, to = targetRotation(TECHS.indexOf(final));
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduce ? 1 : 4600, t0 = performance.now();
+  function frame(now){
+    const p = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 4);
+    rotation = from + (to - from) * e; drawWheel();
+    if (p < 1){ requestAnimationFrame(frame); return; }
+    spinning = false;
+    const d = {team, mine, final, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})};
+    save(d); lockUI(d);
+    resultEl.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+  }
+  requestAnimationFrame(frame);
+});
+
+(function init(){
+  if (location.hash === '#reset'){ try { localStorage.removeItem('techbid_wheel'); } catch(e){} history.replaceState(null, '', location.pathname + location.search); }
+  const d = load();
+  if (d && d.final) lockUI(d);
+  update();
+})();
+</script>
+</body>
+</html>
